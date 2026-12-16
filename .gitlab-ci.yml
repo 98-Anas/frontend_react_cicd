@@ -1,4 +1,4 @@
-image: node:18
+image: node:22  # Node 18 is end-of-life; Vite needs 22.12+
 
 stages:
   - install
@@ -20,8 +20,8 @@ install_dependencies:
   stage: install
   script:
     - cd ${APP_DIR}
-    - npm install
-    - npm audit --omit=dev --audit-level=${NPM_AUDIT_LEVEL} || true  # Non-blocking
+    - npm ci
+    - npm audit --audit-level=${NPM_AUDIT_LEVEL} || true  # Non-blocking
   artifacts:
     paths:
       - ${APP_DIR}/node_modules/
@@ -43,18 +43,17 @@ unit_tests:
   stage: test
   script:
     - cd ${APP_DIR}
-    - CI=true npm test
+    - npm test
   tags:
     - appExec
 
-#lint_code:
-#  stage: test
-#  script:
-#    - cd ${APP_DIR}
-#    - npm install eslint eslint-plugin-react eslint-plugin-react-hooks --save-dev
-#    - npm run lint
-#  tags:
-#    - appExec
+lint_code:
+  stage: test
+  script:
+    - cd ${APP_DIR}
+    - npm run lint
+  tags:
+    - appExec
 
 include:
 - template: Security/Dependency-Scanning.gitlab-ci.yml
@@ -65,12 +64,13 @@ dependency_scanning:
   tags:
     - appExec
 
-deploy_to_pages:
+# GitLab Pages publishes the "public" folder at the project root from a job
+# named "pages". The old job copied the build into frontend/public instead.
+pages:
   stage: deploy
   script:
-    - cd ${APP_DIR}
-    - mkdir -p public
-    - cp -r build/* public/
+    - rm -rf public
+    - cp -r ${APP_DIR}/build public
   artifacts:
     paths:
       - public
